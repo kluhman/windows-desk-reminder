@@ -14,6 +14,9 @@ public class DeskStateService : IDisposable
     /// <summary>When the current state began (reset each time the state changes).</summary>
     public DateTime CurrentStateStartedAt { get; private set; } = DateTime.Now;
 
+    /// <summary>Tracks whether we were inside active hours on the last tick.</summary>
+    private bool _wasActiveLastTick = false;
+
     /// <summary>Fired on the UI thread when it is time to switch.</summary>
     public event EventHandler<DeskState>? SwitchDue;
 
@@ -90,7 +93,20 @@ public class DeskStateService : IDisposable
 
     private void OnTick(object? sender, EventArgs e)
     {
-        if (!_settings.IsActiveNow()) return;
+        bool isActiveNow = _settings.IsActiveNow();
+
+        // Check if we're transitioning FROM outside active hours TO inside active hours
+        if (isActiveNow && !_wasActiveLastTick)
+        {
+            // Entering active hours - reset to starting position
+            CurrentState = _settings.StartingPosition;
+            CurrentStateStartedAt = DateTime.Now;
+            ResetCountdown();
+        }
+
+        _wasActiveLastTick = isActiveNow;
+
+        if (!isActiveNow) return;
         if (DateTime.Now < NextSwitchAt) return;
 
         // Fire the event; the UI layer will show the toast.

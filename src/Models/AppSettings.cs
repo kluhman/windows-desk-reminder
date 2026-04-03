@@ -12,6 +12,15 @@ public class AppSettings
     public bool StartWithWindows { get; set; } = true;
     public bool PausedUntilTomorrow { get; set; } = false;
     public DateTime? PausedDate { get; set; } = null;
+    public DeskState StartingPosition { get; set; } = DeskState.Sitting;
+    public HashSet<DayOfWeek> ActiveDays { get; set; } = new HashSet<DayOfWeek>
+    {
+        DayOfWeek.Monday,
+        DayOfWeek.Tuesday,
+        DayOfWeek.Wednesday,
+        DayOfWeek.Thursday,
+        DayOfWeek.Friday
+    };
 
     // -------------------------------------------------------
     private static readonly string ConfigDir =
@@ -54,6 +63,10 @@ public class AppSettings
     {
         // Handle pause-until-tomorrow
         if (PausedUntilTomorrow && PausedDate.HasValue && PausedDate.Value.Date == DateTime.Today)
+            return false;
+
+        // Check if today is an active day
+        if (!ActiveDays.Contains(DateTime.Now.DayOfWeek))
             return false;
 
         var now = TimeOnly.FromDateTime(DateTime.Now);

@@ -12,6 +12,8 @@ public class SettingsForm : Form
     private readonly DateTimePicker _endPicker;
     private readonly NumericUpDown _sittingNud;
     private readonly NumericUpDown _standingNud;
+    private readonly ComboBox _startingPositionCombo;
+    private readonly Dictionary<DayOfWeek, CheckBox> _dayCheckboxes = new();
     private readonly CheckBox _startupCheck;
     private readonly Button _saveBtn;
     private readonly Button _cancelBtn;
@@ -26,7 +28,7 @@ public class SettingsForm : Form
         MaximizeBox = false;
         MinimizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(340, 280);
+        ClientSize = new Size(340, 420);
         Padding = new Padding(16);
 
         // ── Helper ───────────────────────────────────────────────────────
@@ -102,6 +104,49 @@ public class SettingsForm : Form
         Controls.Add(_standingNud);
         y += 80;
 
+        // ── Starting Position ────────────────────────────────────────────
+        Controls.Add(Lbl("Start day in:", y + 3));
+        _startingPositionCombo = new ComboBox
+        {
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            Location = new Point(95, y),
+            Width = 100
+        };
+        _startingPositionCombo.Items.Add("Sitting");
+        _startingPositionCombo.Items.Add("Standing");
+        _startingPositionCombo.SelectedIndex = _settings.StartingPosition == DeskState.Sitting ? 0 : 1;
+        Controls.Add(_startingPositionCombo);
+        y += 36;
+
+        // ── Active Days ──────────────────────────────────────────────────
+        Controls.Add(new Label
+        {
+            Text = "Active days",
+            Font = new Font(Font, FontStyle.Bold),
+            AutoSize = true,
+            Location = new Point(16, y)
+        });
+        y += 24;
+
+        // Create checkboxes for each day of the week
+        var days = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, 
+                          DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday };
+        int xOffset = 16;
+        foreach (var day in days)
+        {
+            var checkbox = new CheckBox
+            {
+                Text = day.ToString().Substring(0, 3), // Mon, Tue, etc.
+                Checked = _settings.ActiveDays.Contains(day),
+                AutoSize = true,
+                Location = new Point(xOffset, y)
+            };
+            _dayCheckboxes[day] = checkbox;
+            Controls.Add(checkbox);
+            xOffset += 46;
+        }
+        y += 36;
+
         // ── Startup ──────────────────────────────────────────────────────
         _startupCheck = new CheckBox
         {
@@ -143,6 +188,16 @@ public class SettingsForm : Form
         _settings.ActiveEnd = TimeOnly.FromDateTime(_endPicker.Value);
         _settings.SittingMinutes = (int)_sittingNud.Value;
         _settings.StandingMinutes = (int)_standingNud.Value;
+        _settings.StartingPosition = _startingPositionCombo.SelectedIndex == 0 ? DeskState.Sitting : DeskState.Standing;
+        
+        // Save selected active days
+        _settings.ActiveDays.Clear();
+        foreach (var kvp in _dayCheckboxes)
+        {
+            if (kvp.Value.Checked)
+                _settings.ActiveDays.Add(kvp.Key);
+        }
+        
         _settings.StartWithWindows = _startupCheck.Checked;
 
         _settings.Save();
