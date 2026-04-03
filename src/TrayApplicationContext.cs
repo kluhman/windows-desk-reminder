@@ -17,6 +17,7 @@ public class TrayApplicationContext : ApplicationContext
     // Menu items we need to update at runtime
     private readonly ToolStripMenuItem _statusItem;   // bold state label
     private readonly ToolStripMenuItem _detailItem;   // elapsed / next-switch detail
+    private readonly ToolStripMenuItem _switchNowItem; // manual switch between sitting/standing
     private readonly ToolStripMenuItem _pauseItem;
 
     public TrayApplicationContext()
@@ -45,6 +46,8 @@ public class TrayApplicationContext : ApplicationContext
             Enabled = false
         };
 
+        _switchNowItem = new ToolStripMenuItem("Switch to standing now", null, OnSwitchNowClick);
+
         _pauseItem = new ToolStripMenuItem("Pause until tomorrow", null, OnPauseClick);
 
         var settingsItem = new ToolStripMenuItem("Settings…", null, OnSettingsClick);
@@ -54,6 +57,7 @@ public class TrayApplicationContext : ApplicationContext
         _menu.Items.Add(_statusItem);
         _menu.Items.Add(_detailItem);
         _menu.Items.Add(new ToolStripSeparator());
+        _menu.Items.Add(_switchNowItem);
         _menu.Items.Add(_pauseItem);
         _menu.Items.Add(settingsItem);
         _menu.Items.Add(new ToolStripSeparator());
@@ -119,6 +123,13 @@ public class TrayApplicationContext : ApplicationContext
         RefreshStatus();
     }
 
+    private void OnSwitchNowClick(object? sender, EventArgs e)
+    {
+        // Manually switch to the next state
+        _deskService.ConfirmSwitch();
+        RefreshStatus();
+    }
+
     private void OnExitClick(object? sender, EventArgs e)
     {
         _trayIcon.Visible = false;
@@ -172,6 +183,11 @@ public class TrayApplicationContext : ApplicationContext
         _trayIcon.Text = tooltipText.Length > 63 ? tooltipText[..63] : tooltipText;
 
         _pauseItem.Text = paused ? "Resume reminders" : "Pause until tomorrow";
+
+        // Update the switch menu item text based on current state
+        string switchToState = _deskService.CurrentState == DeskState.Sitting ? "standing" : "sitting";
+        _switchNowItem.Text = $"Switch to {switchToState} now";
+        _switchNowItem.Enabled = active && !paused;
     }
 
     private static Icon LoadIcon()
